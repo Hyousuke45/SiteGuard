@@ -42,11 +42,21 @@ public partial class App : Avalonia.Application
 
         Services = services.BuildServiceProvider();
 
+
+
+
+
         using (var scope = Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.Database.EnsureCreated();
+            DatabaseSeeder.SeedAsync(db).GetAwaiter().GetResult();
         }
+
+
+
+
+
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

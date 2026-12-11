@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using Avalonia;
 
 namespace SiteGuard.Desktop;
@@ -14,10 +15,8 @@ internal sealed class Program
         }
         catch (Exception ex)
         {
-            Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine("=== FATAL STARTUP ERROR ===");
-            Console.WriteLine(ex.ToString());
-            Console.ResetColor();
+            File.WriteAllText("crash.log", ex.ToString());
+            throw;
         }
     }
 
