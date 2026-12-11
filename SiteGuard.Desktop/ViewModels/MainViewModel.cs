@@ -1,21 +1,19 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SiteGuard.Application.Services;
+using SiteGuard.Application.Interfaces;
 using SiteGuard.Domain.Entities;
 
 namespace SiteGuard.Desktop.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
-    private readonly AlertService _alertService;
+    private readonly IAlertService _alertService;
     private int _simIndex;
 
     [ObservableProperty] private ObservableObject _currentPage;
-    [ObservableProperty] private int _unreadNotificationsCount;
     [ObservableProperty] private string _bannerMessage = string.Empty;
     [ObservableProperty] private bool _isBannerError;
     [ObservableProperty] private string _activeNav = "Dashboard";
@@ -29,12 +27,12 @@ public partial class MainViewModel : ObservableObject
     public ActionHistoryViewModel ActionHistoryVM { get; }
     public SettingsViewModel SettingsVM { get; }
 
-    public MainViewModel(AlertService alertService)
+    public MainViewModel(IAlertService alertService)
     {
         _alertService = alertService;
 
         DashboardVM = new DashboardViewModel(alertService, RefreshAllAsync);
-        NotificationsVM = new NotificationsViewModel(alertService, OpenAlertFromNotificationAsync);
+        NotificationsVM = new NotificationsViewModel(alertService, OpenAlertFromNotificationAsync, ShowError);
         ActionHistoryVM = new ActionHistoryViewModel(alertService);
         SettingsVM = new SettingsViewModel(alertService, RefreshAllAsync);
 
@@ -44,66 +42,31 @@ public partial class MainViewModel : ObservableObject
 
 
     [RelayCommand]
-    private async Task NavigateDashboardAsync()
-    {
-        try
-        {
-            SetActiveNavigation("Dashboard");
-            CurrentPage = DashboardVM;
-            await DashboardVM.LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            IsBannerError = true;
-            BannerMessage = $"Navigation error: {ex.InnerException?.Message ?? ex.Message}";
-        }
-    }
+    private Task NavigateDashboardAsync() => NavigateAsync("Dashboard", DashboardVM, DashboardVM.LoadAsync);
 
     [RelayCommand]
-    private async Task NavigateNotificationsAsync()
-    {
-        try
-        {
-            SetActiveNavigation("Notifications");
-            CurrentPage = NotificationsVM;
-            await NotificationsVM.LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            IsBannerError = true;
-            BannerMessage = $"Notifications error: {ex.InnerException?.Message ?? ex.Message}";
-        }
-    }
+    private Task NavigateNotificationsAsync() => NavigateAsync("Notifications", NotificationsVM, NotificationsVM.LoadAsync);
 
     [RelayCommand]
-    private async Task NavigateHistoryAsync()
-    {
-        try
-        {
-            SetActiveNavigation("History");
-            CurrentPage = ActionHistoryVM;
-            await ActionHistoryVM.LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            IsBannerError = true;
-            BannerMessage = $"History error: {ex.InnerException?.Message ?? ex.Message}";
-        }
-    }
+    private Task NavigateHistoryAsync() => NavigateAsync("History", ActionHistoryVM, ActionHistoryVM.LoadAsync);
 
     [RelayCommand]
-    private async Task NavigateSettingsAsync()
+    private Task NavigateSettingsAsync() => NavigateAsync("Settings", SettingsVM, SettingsVM.LoadAsync);
+
+    private async Task NavigateAsync(string navigation, ObservableObject page, Func<Task> load)
     {
+        SetActiveNavigation(navigation);
+        CurrentPage = page;
+
         try
         {
-            SetActiveNavigation("Settings");
-            CurrentPage = SettingsVM;
-            await SettingsVM.LoadAsync();
+            await load();
+            if (IsBannerError)
+                DismissBanner();
         }
         catch (Exception ex)
         {
-            IsBannerError = true;
-            BannerMessage = $"Settings error: {ex.InnerException?.Message ?? ex.Message}";
+            ShowError(ex.Message);
         }
     }
 
@@ -113,11 +76,15 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var settings = await _alertService.GetSettingsAsync();
-            Directory.CreateDirectory(settings.VideoStorageDirectory);
+            var appDataDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SiteGuardCV");
+            var evidenceDirectory = Path.GetFullPath(settings.VideoStorageDirectory, appDataDirectory);
+            if (evidenceDirectory.StartsWith(@"\\", StringComparison.Ordinal))
+                throw new IOException("Choose a local snapshot storage directory in Settings.");
 
-            var demoEvidence = Path.Combine(
-                settings.VideoStorageDirectory,
-                $"demo-evidence-{DateTime.Now:yyyyMMdd-HHmmssfff}.demo");
+            var eventId = $"DEMO-{Guid.NewGuid():N}";
+            Directory.CreateDirectory(evidenceDirectory);
+            var demoEvidence = Path.Combine(evidenceDirectory, $"{eventId}.demo");
             await File.WriteAllTextAsync(demoEvidence, "SiteGuard demo evidence placeholder. No recorded footage.");
 
             var scenarios = new[]
@@ -131,7 +98,7 @@ public partial class MainViewModel : ObservableObject
 
             var alert = new SafetyAlert
             {
-                ExternalEventId = $"DEMO-{DateTime.Now:yyyyMMdd-HHmmssfff}",
+                ExternalEventId = eventId,
                 CameraId = pick.Item1,
                 ZoneName = pick.Item2,
                 ViolationType = pick.Item3,
@@ -143,19 +110,23 @@ public partial class MainViewModel : ObservableObject
             var result = await _alertService.IngestCvAlertAsync(alert);
             IsBannerError = !result.Success;
             BannerMessage = result.Message;
-            await RefreshAllAsync();
+            if (result.Success)
+                await RefreshAllAsync();
         }
         catch (Exception ex)
         {
-            IsBannerError = true;
-            BannerMessage = $"Simulation failed: {ex.InnerException?.Message ?? ex.Message}";
+            ShowError($"Simulation failed: {ex.Message}");
         }
     }
 
 
 
     [RelayCommand]
-    private void DismissBanner() => BannerMessage = string.Empty;
+    private void DismissBanner()
+    {
+        BannerMessage = string.Empty;
+        IsBannerError = false;
+    }
 
 
 
@@ -165,17 +136,11 @@ public partial class MainViewModel : ObservableObject
         CurrentPage = DashboardVM;
         await DashboardVM.LoadAsync();
 
-        var freshAlert = DashboardVM.PendingAlerts.FirstOrDefault(a => a.Id == alert.Id);
-        if (freshAlert != null)
-        {
-            DashboardVM.OpenAlertModal(freshAlert);
-        }
-        else
+        if (!DashboardVM.OpenPendingAlert(alert.Id))
         {
             IsBannerError = false;
             BannerMessage = $"Alert {alert.ExternalEventId} has already been resolved and archived in Action History.";
         }
-        await RefreshAllAsync();
     }
 
     private void SetActiveNavigation(string activeNav)
@@ -189,9 +154,19 @@ public partial class MainViewModel : ObservableObject
 
     public async Task RefreshAllAsync()
     {
-        await DashboardVM.LoadAsync();
-        await NotificationsVM.LoadAsync();
-        await ActionHistoryVM.LoadAsync();
-        UnreadNotificationsCount = NotificationsVM.Notifications.Count(n => !n.IsRead);
+        try
+        {
+            await Task.WhenAll(DashboardVM.LoadAsync(), NotificationsVM.LoadAsync(), ActionHistoryVM.LoadAsync());
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        IsBannerError = true;
+        BannerMessage = message;
     }
 }

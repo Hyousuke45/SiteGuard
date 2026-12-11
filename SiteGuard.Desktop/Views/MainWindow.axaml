@@ -34,8 +34,8 @@
                         <Button Classes="navBtn" Classes.navBtnActive="{Binding IsNotificationsActive}" Command="{Binding NavigateNotificationsCommand}">
                             <DockPanel LastChildFill="True">
                                 <Border DockPanel.Dock="Right" Background="#D96C58" CornerRadius="8" Padding="7,1"
-                                        IsVisible="{Binding UnreadNotificationsCount}">
-                                    <TextBlock Text="{Binding UnreadNotificationsCount}" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                                        IsVisible="{Binding NotificationsVM.UnreadCount}">
+                                    <TextBlock Text="{Binding NotificationsVM.UnreadCount}" Foreground="White" FontSize="10" FontWeight="Bold"/>
                                 </Border>
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <TextBlock Text="◉" Foreground="#8EB7C5" Width="18"/>

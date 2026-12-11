@@ -9,7 +9,7 @@ namespace SiteGuard.Application.Services;
 
 public record ServiceResult(bool Success, string Message);
 
-public class AlertService
+public class AlertService : IAlertService
 {
     private readonly IAlertRepository _repo;
 
@@ -23,6 +23,16 @@ public class AlertService
     public Task<List<AppNotification>> GetNotificationsAsync() => _repo.GetNotificationsAsync();
     public Task<AppSetting> GetSettingsAsync() => _repo.GetSettingsAsync();
     public Task MarkNotificationReadAsync(int notificationId) => _repo.MarkNotificationReadAsync(notificationId);
+
+    public async Task MarkAllNotificationsReadAsync()
+    {
+        var notifications = await _repo.GetNotificationsAsync();
+        foreach (var notification in notifications)
+        {
+            if (!notification.IsRead)
+                await _repo.MarkNotificationReadAsync(notification.Id);
+        }
+    }
 
     public async Task<ServiceResult> UpdateSettingsAsync(AppSetting updated)
     {

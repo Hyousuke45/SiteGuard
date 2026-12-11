@@ -4,14 +4,14 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SiteGuard.Application.Services;
+using SiteGuard.Application.Interfaces;
 using SiteGuard.Domain.Entities;
 
 namespace SiteGuard.Desktop.ViewModels;
 
 public partial class ActionHistoryViewModel : ObservableObject
 {
-    private readonly AlertService _alertService;
+    private readonly IAlertService _alertService;
     private List<IncidentActionLog> _allLogs = new();
 
     public ObservableCollection<IncidentActionLog> HistoryLogs { get; } = new();
@@ -19,7 +19,7 @@ public partial class ActionHistoryViewModel : ObservableObject
     [ObservableProperty] private int _totalResolvedCount;
     [ObservableProperty] private bool _hasNoHistory;
 
-    public ActionHistoryViewModel(AlertService alertService) => _alertService = alertService;
+    public ActionHistoryViewModel(IAlertService alertService) => _alertService = alertService;
 
     partial void OnSearchQueryChanged(string value) => ApplyFilter();
 

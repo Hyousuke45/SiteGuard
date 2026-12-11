@@ -20,7 +20,7 @@ public partial class DashboardView : UserControl
             return;
 
         var path = vm.SelectedAlert.SnapshotVideoPath;
-        if (File.Exists(path))
+        if (vm.HasRealVideoStream && DashboardViewModel.HasPlayableVideo(path))
         {
             Process.Start(new ProcessStartInfo
             {

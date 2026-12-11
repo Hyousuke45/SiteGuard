@@ -2,14 +2,14 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SiteGuard.Application.Services;
+using SiteGuard.Application.Interfaces;
 using SiteGuard.Domain.Entities;
 
 namespace SiteGuard.Desktop.ViewModels;
 
 public partial class SettingsViewModel : ObservableObject
 {
-    private readonly AlertService _alertService;
+    private readonly IAlertService _alertService;
     private readonly Func<Task>? _onSavedCallback;
 
     [ObservableProperty] private string _videoStorageDirectory = string.Empty;
@@ -18,7 +18,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _saveStatus = string.Empty;
     [ObservableProperty] private bool _isError;
 
-    public SettingsViewModel(AlertService alertService, Func<Task>? onSavedCallback = null)
+    public SettingsViewModel(IAlertService alertService, Func<Task>? onSavedCallback = null)
     {
         _alertService = alertService;
         _onSavedCallback = onSavedCallback;

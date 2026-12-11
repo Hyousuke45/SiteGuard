@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SiteGuard.Application.Services;
+using SiteGuard.Application.Interfaces;
 using SiteGuard.Domain.Entities;
 
 namespace SiteGuard.Desktop.ViewModels;
@@ -74,7 +74,7 @@ public sealed class AlertCardViewModel
 
 public partial class DashboardViewModel : ObservableObject
 {
-	private readonly AlertService _alertService;
+	private readonly IAlertService _alertService;
 	private readonly Func<Task> _refreshGlobalCallback;
 	private List<SafetyAlert> _allPendingAlerts = new();
 
@@ -107,7 +107,7 @@ public partial class DashboardViewModel : ObservableObject
 	[ObservableProperty] private bool _hasNoEvidence;
 	[ObservableProperty] private bool _hasNoPendingAlerts;
 
-	public DashboardViewModel(AlertService alertService, Func<Task> refreshGlobalCallback)
+	public DashboardViewModel(IAlertService alertService, Func<Task> refreshGlobalCallback)
 	{
 		_alertService = alertService;
 		_refreshGlobalCallback = refreshGlobalCallback;
@@ -117,9 +117,13 @@ public partial class DashboardViewModel : ObservableObject
 
 	public async Task LoadAsync()
 	{
-		_allPendingAlerts = await _alertService.GetPendingAlertsAsync();
-		var history = await _alertService.GetActionHistoryAsync();
-		var settings = await _alertService.GetSettingsAsync();
+		var alertsTask = _alertService.GetPendingAlertsAsync();
+		var historyTask = _alertService.GetActionHistoryAsync();
+		var settingsTask = _alertService.GetSettingsAsync();
+		await Task.WhenAll(alertsTask, historyTask, settingsTask);
+		_allPendingAlerts = await alertsTask;
+		var history = await historyTask;
+		var settings = await settingsTask;
 
 		if (string.IsNullOrWhiteSpace(OfficerName))
 			OfficerName = settings.ActiveOfficerName;
@@ -128,6 +132,7 @@ public partial class DashboardViewModel : ObservableObject
 		ResolvedTodayCount = history.Count(h => h.ResolvedAt.Date == DateTime.Today);
 		TopViolationZone = _allPendingAlerts
 			.GroupBy(a => a.ZoneName)
+			.Where(g => !string.IsNullOrWhiteSpace(g.Key))
 			.OrderByDescending(g => g.Count())
 			.Select(g => g.Key)
 			.FirstOrDefault() ?? "All Zones Clear";
@@ -153,14 +158,18 @@ public partial class DashboardViewModel : ObservableObject
 		{
 			PendingAlerts.Add(item);
 			var isDemoEvidence = IsDemoEvidenceFile(item);
-			var hasVideoEvidence = !isDemoEvidence &&
-				File.Exists(item.SnapshotVideoPath) &&
-				Path.GetExtension(item.SnapshotVideoPath).Equals(".mp4", StringComparison.OrdinalIgnoreCase) &&
-				new FileInfo(item.SnapshotVideoPath).Length > 1024;
+			var hasVideoEvidence = !isDemoEvidence && HasPlayableVideo(item.SnapshotVideoPath);
 			PendingAlertCards.Add(new AlertCardViewModel(item, isDemoEvidence, hasVideoEvidence));
 		}
 
 		HasNoPendingAlerts = PendingAlerts.Count == 0;
+	}
+
+	public bool OpenPendingAlert(int alertId)
+	{
+		var alert = _allPendingAlerts.Find(item => item.Id == alertId);
+		OpenAlertModal(alert);
+		return alert != null;
 	}
 
 	[RelayCommand]
@@ -174,10 +183,7 @@ public partial class DashboardViewModel : ObservableObject
 		ModalFeedback = string.Empty;
 
 		HasDemoEvidence = IsDemoEvidenceFile(alert);
-		HasRealVideoStream = !HasDemoEvidence &&
-						 File.Exists(alert.SnapshotVideoPath) &&
-						 Path.GetExtension(alert.SnapshotVideoPath).Equals(".mp4", StringComparison.OrdinalIgnoreCase) &&
-						 new FileInfo(alert.SnapshotVideoPath).Length > 1024;
+		HasRealVideoStream = !HasDemoEvidence && HasPlayableVideo(alert.SnapshotVideoPath);
 		HasNoEvidence = !HasDemoEvidence && !HasRealVideoStream;
 
 		IsModalOpen = true;
@@ -195,8 +201,28 @@ public partial class DashboardViewModel : ObservableObject
 		var isKnownSeedFile = fileName.StartsWith("clip_cam", StringComparison.OrdinalIgnoreCase);
 		var isOldSimulatorFile = fileName.Equals("sample_ppe_violation.mp4", StringComparison.OrdinalIgnoreCase);
 
-		return (isKnownSeedFile || isOldSimulatorFile) &&
-			   (!File.Exists(alert.SnapshotVideoPath) || new FileInfo(alert.SnapshotVideoPath).Length <= 1024);
+		return (isKnownSeedFile || isOldSimulatorFile) && !HasPlayableVideo(alert.SnapshotVideoPath);
+	}
+
+	internal static bool HasPlayableVideo(string path)
+	{
+		if (!Path.GetExtension(path).Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+		    !Path.IsPathFullyQualified(path) || path.Replace('/', '\\').StartsWith(@"\\", StringComparison.Ordinal))
+			return false;
+
+		try
+		{
+			var file = new FileInfo(path);
+			return file.Exists && file.Length > 1024;
+		}
+		catch (IOException)
+		{
+			return false;
+		}
+		catch (UnauthorizedAccessException)
+		{
+			return false;
+		}
 	}
 
 	[RelayCommand]
