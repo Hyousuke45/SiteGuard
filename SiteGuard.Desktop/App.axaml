@@ -1,0 +1,58 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:themes="using:Avalonia.Themes.Fluent"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SiteGuard.Desktop.App"
+             xmlns:local="using:SiteGuard.Desktop"
+             RequestedThemeVariant="Light">
+
+	<Application.DataTemplates>
+		<local:ViewLocator />
+	</Application.DataTemplates>
+
+	<Application.Styles>
+		<themes:FluentTheme />
+		<StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+
+		<!-- Sidebar Navigation Button Style -->
+		<Style Selector="Button.navBtn">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="#CBD5E1"/>
+			<Setter Property="HorizontalAlignment" Value="Stretch"/>
+			<Setter Property="HorizontalContentAlignment" Value="Left"/>
+			<Setter Property="Padding" Value="14,11"/>
+			<Setter Property="CornerRadius" Value="8"/>
+			<Setter Property="FontSize" Value="13.5"/>
+			<Setter Property="FontWeight" Value="Medium"/>
+		</Style>
+		<Style Selector="Button.navBtn:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="#1E293B"/>
+			<Setter Property="Foreground" Value="#F8FAFC"/>
+		</Style>
+
+		<!-- Primary Action Button -->
+		<Style Selector="Button.primaryBtn">
+			<Setter Property="Background" Value="#0F172A"/>
+			<Setter Property="Foreground" Value="#F8FAFC"/>
+			<Setter Property="Padding" Value="14,8"/>
+			<Setter Property="CornerRadius" Value="6"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+		<Style Selector="Button.primaryBtn:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="#334155"/>
+			<Setter Property="Foreground" Value="#FFFFFF"/>
+		</Style>
+
+		<!-- Safety Amber CTA Button -->
+		<Style Selector="Button.amberBtn">
+			<Setter Property="Background" Value="#D97706"/>
+			<Setter Property="Foreground" Value="#FFFFFF"/>
+			<Setter Property="Padding" Value="14,10"/>
+			<Setter Property="CornerRadius" Value="8"/>
+			<Setter Property="FontWeight" Value="Bold"/>
+		</Style>
+		<Style Selector="Button.amberBtn:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="#B45309"/>
+			<Setter Property="Foreground" Value="#FFFFFF"/>
+		</Style>
+	</Application.Styles>
+</Application>

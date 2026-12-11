@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SiteGuard.Desktop.ViewModels"
+             xmlns:dg="using:Avalonia.Controls"
+             x:Name="DashboardRoot"
+             x:Class="SiteGuard.Desktop.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+
+    <Grid>
+        <DockPanel>
+            <!-- Top Header + Search -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+                <TextBox DockPanel.Dock="Right" Width="280" VerticalAlignment="Center"
+                         Text="{Binding SearchQuery}"
+                         PlaceholderText="Search Event ID, Zone, Camera, Violation..."/>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Active Safety Alerts" FontSize="24" FontWeight="Bold" Foreground="#0F172A"/>
+                    <TextBlock Text="Human-in-the-loop review queue. Inspect snapshot footage before logging enforcement action."
+                               Foreground="#475569" FontSize="13"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- KPI Summary Strip -->
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*, *, *" ColumnSpacing="16" Margin="0,0,0,18">
+                <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="16" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="PENDING REVIEW" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                        <TextBlock Text="{Binding ActiveAlertsCount}" FontSize="26" FontWeight="Black" Foreground="#DC2626"/>
+                        <TextBlock Text="Awaiting safety officer verification" FontSize="11.5" Foreground="#64748B"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="16" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="RESOLVED TODAY" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                        <TextBlock Text="{Binding ResolvedTodayCount}" FontSize="26" FontWeight="Black" Foreground="#16A34A"/>
+                        <TextBlock Text="Archived in Action History" FontSize="11.5" Foreground="#64748B"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Background="White" CornerRadius="10" Padding="16" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="HIGHEST RISK ZONE" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                        <TextBlock Text="{Binding TopViolationZone}" FontSize="18" FontWeight="Bold" Foreground="#D97706"
+                                   TextTrimming="CharacterEllipsis" Margin="0,4,0,2"/>
+                        <TextBlock Text="Based on active unflagged alerts" FontSize="11.5" Foreground="#64748B"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Active Alerts Table Card -->
+            <Border Background="White" CornerRadius="10" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+                <dg:DataGrid ItemsSource="{Binding PendingAlerts}"
+                             SelectedItem="{Binding SelectedAlert}"
+                             AutoGenerateColumns="False"
+                             IsReadOnly="True"
+                             CanUserResizeColumns="True"
+                             GridLinesVisibility="Horizontal"
+                             HorizontalGridLinesBrush="#F1F5F9"
+                             RowHeight="46"
+                             Background="White"
+                             DoubleTapped="OnAlertRowDoubleTapped">
+                    <dg:DataGrid.Columns>
+                        <dg:DataGridTextColumn Header="Event ID" Binding="{Binding ExternalEventId}" Width="165"/>
+                        <dg:DataGridTextColumn Header="Violation Detected" Binding="{Binding ViolationType}" Width="*"/>
+                        <dg:DataGridTextColumn Header="Site Zone" Binding="{Binding ZoneName}" Width="185"/>
+                        <dg:DataGridTextColumn Header="Camera" Binding="{Binding CameraId}" Width="145"/>
+                        <dg:DataGridTextColumn Header="CV Conf." Binding="{Binding ConfidenceScore, StringFormat='{}{0:P0}'}" Width="90"/>
+                        <dg:DataGridTextColumn Header="Timestamp" Binding="{Binding DetectedAt, StringFormat='{}{0:MMM dd HH:mm:ss}'}" Width="145"/>
+                        <dg:DataGridTemplateColumn Header="Verification" Width="140">
+                            <dg:DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Classes="primaryBtn"
+                                            Content="Inspect Video"
+                                            Command="{Binding #DashboardRoot.((vm:DashboardViewModel)DataContext).OpenAlertModalCommand}"
+                                            CommandParameter="{Binding}"
+                                            HorizontalAlignment="Center"
+                                            Padding="12,5"
+                                            FontSize="12"/>
+                                </DataTemplate>
+                            </dg:DataGridTemplateColumn.CellTemplate>
+                        </dg:DataGridTemplateColumn>
+                    </dg:DataGrid.Columns>
+                </dg:DataGrid>
+            </Border>
+        </DockPanel>
+
+        <!-- MODAL OVERLAY: Video Evidence Inspection + Atomic Officer Resolution -->
+        <Border Background="#990F172A" IsVisible="{Binding IsModalOpen}" ZIndex="20">
+            <Border Background="White" CornerRadius="12" Width="880" MaxHeight="680"
+                    Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BoxShadow="0 20 40 0 #66000000">
+                <Grid RowDefinitions="Auto, *, Auto" ColumnDefinitions="1.25*, 1*" ColumnSpacing="24">
+
+                    <!-- Modal Header -->
+                    <DockPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,16">
+                        <Button DockPanel.Dock="Right" Content="✕" Command="{Binding CloseModalCommand}"
+                                Background="#F1F5F9" Foreground="#334155" CornerRadius="6" Padding="10,6"/>
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Background="#FEE2E2" CornerRadius="4" Padding="8,2">
+                                    <TextBlock Text="PENDING AUTHORITY REVIEW" FontSize="10.5" FontWeight="Bold" Foreground="#B91C1C"/>
+                                </Border>
+                                <TextBlock Text="{Binding SelectedAlert.ExternalEventId}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SelectedAlert.ViolationType}" FontSize="20" FontWeight="Bold" Foreground="#0F172A"/>
+                            <TextBlock Foreground="#475569" FontSize="12.5">
+                                <Run Text="Camera: "/><Run Text="{Binding SelectedAlert.CameraId}" FontWeight="SemiBold"/>
+                                <Run Text="  •  Zone: "/><Run Text="{Binding SelectedAlert.ZoneName}" FontWeight="SemiBold"/>
+                                <Run Text="  •  Confidence: "/><Run Text="{Binding SelectedAlert.ConfidenceScore, StringFormat='{}{0:P0}'}" FontWeight="SemiBold"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Left Column: CCTV Snapshot Evidence Viewport -->
+                    <Border Grid.Row="1" Grid.Column="0" Background="#0F172A" CornerRadius="8" Padding="12">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0">
+                                <Button Content="▶ Open Snapshot Video in External Player"
+                                        Click="OnOpenExternalVideoClicked"
+                                        Background="#1E293B" Foreground="#F8FAFC" FontSize="12" Padding="12,7"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                                <TextBlock Text="{Binding SelectedAlert.SnapshotVideoPath}"
+                                           Foreground="#94A3B8" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <Border Background="#1E293B" CornerRadius="6" BorderBrush="#F59E0B" BorderThickness="1.5" Padding="18" MinHeight="270">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+                                    <Border Background="#DC2626" CornerRadius="4" Padding="10,4" HorizontalAlignment="Center">
+                                        <TextBlock Text="● CV EVIDENCE CLIP CAPTURED" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                                    </Border>
+
+                                    <Border BorderBrush="#EF4444" BorderThickness="2" CornerRadius="4" Padding="14,10" HorizontalAlignment="Center">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="[BOUNDING BOX: PPE / ZONE ALERT]" Foreground="#FCA5A5" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding SelectedAlert.ViolationType}" Foreground="#FBBF24"
+                                                       FontSize="14" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Foreground="#CBD5E1" FontSize="12" HorizontalAlignment="Center">
+                                        <Run Text="Feed: "/><Run Text="{Binding SelectedAlert.CameraId}" FontWeight="Bold"/>
+                                        <Run Text=" | Conf: "/><Run Text="{Binding SelectedAlert.ConfidenceScore, StringFormat='{}{0:P0}'}" FontWeight="Bold"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Right Column: Authorized Officer Resolution Form -->
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="12">
+                        <TextBlock Text="Authorized Officer Determination" FontSize="16" FontWeight="Bold" Foreground="#0F172A"/>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Safety Officer Name *" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                            <TextBox Text="{Binding OfficerName}" PlaceholderText="Enter authorizing officer name"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Action / Flag Decision *" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                            <ComboBox ItemsSource="{Binding AvailableActions}"
+                                      SelectedItem="{Binding SelectedAction}"
+                                      HorizontalAlignment="Stretch"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Incident Remarks / Field Notes *" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                            <TextBox Text="{Binding Remarks}" AcceptsReturn="True" TextWrapping="Wrap" Height="105"
+                                     PlaceholderText="Document worker compliance, PPE issued, or site clearance details..."/>
+                        </StackPanel>
+
+                        <Border Background="#FEF2E2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="10"
+                                IsVisible="{Binding ModalFeedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding ModalFeedback}" Foreground="#B91C1C" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"/>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Modal Footer -->
+                    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal"
+                                HorizontalAlignment="Right" Spacing="10" Margin="0,18,0,0">
+                        <Button Content="Cancel" Command="{Binding CloseModalCommand}" Padding="16,9"/>
+                        <Button Content="Confirm &amp; Archive to Action History"
+                                Command="{Binding SubmitResolutionCommand}"
+                                Background="#16A34A" Foreground="White" FontWeight="Bold" Padding="18,9" CornerRadius="6"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="SiteGuard.Application/SiteGuard.Application.csproj" />
+  <Project Path="SiteGuard.Desktop/SiteGuard.Desktop.csproj" />
+  <Project Path="SiteGuard.Domain/SiteGuard.Domain.csproj" />
+  <Project Path="SiteGuard.Infrastructure/SiteGuard.Infrastructure.csproj" />
+  <Project Path="SiteGuard.Tests/SiteGuard.Tests.csproj" />
+</Solution>

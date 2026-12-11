@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SiteGuard.Desktop.ViewModels"
+             xmlns:dg="using:Avalonia.Controls"
+             x:Class="SiteGuard.Desktop.Views.ActionHistoryView"
+             x:DataType="vm:ActionHistoryViewModel">
+
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+            <TextBox DockPanel.Dock="Right" Width="280" VerticalAlignment="Center"
+                     Text="{Binding SearchQuery}"
+                     PlaceholderText="Filter by Officer, Event ID, Action, Zone..."/>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="Authorized Action History" FontSize="24" FontWeight="Bold" Foreground="#0F172A"/>
+                <TextBlock Text="Immutable audit log of all safety alerts verified, flagged, and resolved by site authorities."
+                           Foreground="#475569" FontSize="13"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border Background="White" CornerRadius="10" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+            <dg:DataGrid ItemsSource="{Binding HistoryLogs}"
+                         AutoGenerateColumns="False"
+                         IsReadOnly="True"
+                         CanUserResizeColumns="True"
+                         GridLinesVisibility="Horizontal"
+                         HorizontalGridLinesBrush="#F1F5F9"
+                         RowHeight="46"
+                         Background="White">
+                <dg:DataGrid.Columns>
+                    <dg:DataGridTextColumn Header="Event ID" Binding="{Binding SafetyAlert.ExternalEventId}" Width="160"/>
+                    <dg:DataGridTextColumn Header="Violation" Binding="{Binding SafetyAlert.ViolationType}" Width="210"/>
+                    <dg:DataGridTextColumn Header="Zone" Binding="{Binding SafetyAlert.ZoneName}" Width="160"/>
+                    <dg:DataGridTextColumn Header="Action Taken" Binding="{Binding ActionTaken}" Width="210"/>
+                    <dg:DataGridTextColumn Header="Safety Officer" Binding="{Binding OfficerName}" Width="160"/>
+                    <dg:DataGridTextColumn Header="Officer Remarks" Binding="{Binding Remarks}" Width="*"/>
+                    <dg:DataGridTextColumn Header="Resolved At" Binding="{Binding ResolvedAt, StringFormat={}{0:MMM dd HH:mm}}" Width="135"/>
+                </dg:DataGrid.Columns>
+            </dg:DataGrid>
+        </Border>
+    </DockPanel>
+</UserControl>
