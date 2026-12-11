@@ -5,48 +5,63 @@
              x:Class="SiteGuard.Desktop.Views.NotificationsView"
              x:DataType="vm:NotificationsViewModel">
 
-    <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-            <Button DockPanel.Dock="Right" Classes="primaryBtn" Content="Mark All Read"
-                    Command="{Binding MarkAllReadCommand}" VerticalAlignment="Center"/>
-            <StackPanel Spacing="4">
-                <TextBlock Text="Computer Vision Alert Notifications" FontSize="24" FontWeight="Bold" Foreground="#0F172A"/>
-                <TextBlock Text="Real-time alerts dispatched when CCTV detects PPE violations or hazard perimeter breaches."
-                           Foreground="#475569" FontSize="13"/>
+    <Grid RowDefinitions="Auto,*" RowSpacing="16">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="5" VerticalAlignment="Center">
+                <TextBlock Text="Alert inbox" FontSize="25" FontWeight="Bold" Foreground="#20343E"/>
+                <TextBlock Text="New detections and alerts that need a safety officer's attention."
+                           Foreground="#74828A" FontSize="12.5"/>
             </StackPanel>
-        </DockPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Background="#F9EDE9" CornerRadius="7" Padding="11,8">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding UnreadCount}" FontSize="13" FontWeight="Bold" Foreground="#B85643"/>
+                        <TextBlock Text="unread" FontSize="11" Foreground="#8C6A62" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Button Classes="primaryBtn" Content="Mark all read" Command="{Binding MarkAllReadCommand}"/>
+            </StackPanel>
+        </Grid>
 
-        <ScrollViewer>
-            <ItemsControl ItemsSource="{Binding Notifications}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Background="White" CornerRadius="10" Padding="16" Margin="0,0,0,10"
-                                BorderBrush="#E2E8F0" BorderThickness="1">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Classes="primaryBtn"
-                                        Content="Open in Dashboard"
-                                        Command="{Binding #NotifRoot.((vm:NotificationsViewModel)DataContext).InspectNotificationCommand}"
-                                        CommandParameter="{Binding}"
-                                        VerticalAlignment="Center"/>
-
-                                <StackPanel Spacing="4">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Border Background="#EF4444" CornerRadius="4" Padding="6,2" IsVisible="{Binding !IsRead}">
-                                            <TextBlock Text="NEW ALERT" Foreground="White" FontSize="10" FontWeight="Bold"/>
-                                        </Border>
-                                        <Border Background="#E2E8F0" CornerRadius="4" Padding="6,2" IsVisible="{Binding IsRead}">
-                                            <TextBlock Text="ACKNOWLEDGED" Foreground="#475569" FontSize="10" FontWeight="Bold"/>
-                                        </Border>
-                                        <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:MMM dd, yyyy HH:mm:ss}'}"
-                                                   Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding Message}" FontSize="14.5" FontWeight="SemiBold" Foreground="#0F172A"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
-    </DockPanel>
+        <Border Grid.Row="1" Classes="surfaceCard" ClipToBounds="True">
+            <Grid>
+                <ScrollViewer IsVisible="{Binding !HasNoNotifications}">
+                    <ItemsControl ItemsSource="{Binding Notifications}" Margin="14">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#FFFFFF" CornerRadius="7" Padding="14,12" Margin="0,0,0,9"
+                                        BorderBrush="#E9EDEF" BorderThickness="1">
+                                    <Grid ColumnDefinitions="4,*,Auto" ColumnSpacing="13">
+                                        <Border Grid.Column="0" Background="#D96C58" CornerRadius="2"
+                                                IsVisible="{Binding !IsRead}"/>
+                                        <Border Grid.Column="0" Background="#DDE3E5" CornerRadius="2"
+                                                IsVisible="{Binding IsRead}"/>
+                                        <StackPanel Grid.Column="1" Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="9">
+                                                <TextBlock Text="NEW" IsVisible="{Binding !IsRead}" FontSize="9" FontWeight="Bold" Foreground="#B85643"/>
+                                                <TextBlock Text="ACKNOWLEDGED" IsVisible="{Binding IsRead}" FontSize="9" FontWeight="Bold" Foreground="#819087"/>
+                                                <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:MMM dd, yyyy  HH:mm}'}"
+                                                           FontSize="10.5" Foreground="#89949A"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Message}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="#2D424B" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding SafetyAlert.CameraId, StringFormat='Camera  {0}'}"
+                                                       FontSize="10.5" Foreground="#89949A"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="primaryBtn" Content="Review event"
+                                                Command="{Binding #NotifRoot.((vm:NotificationsViewModel)DataContext).InspectNotificationCommand}"
+                                                CommandParameter="{Binding}" VerticalAlignment="Center" Padding="11,7" FontSize="11"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel IsVisible="{Binding HasNoNotifications}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="7">
+                    <TextBlock Text="You're all caught up" FontSize="17" FontWeight="Bold" Foreground="#344A53" HorizontalAlignment="Center"/>
+                    <TextBlock Text="New safety alerts will appear in this inbox." FontSize="12" Foreground="#839097"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>

@@ -11,6 +11,67 @@ using SiteGuard.Domain.Entities;
 
 namespace SiteGuard.Desktop.ViewModels;
 
+public enum DemoIncidentGroup
+{
+	Ppe,
+	HazardZone,
+	FallProtection,
+	WeldingSafety
+}
+
+public sealed class AlertCardViewModel
+{
+	public SafetyAlert Alert { get; }
+	public bool IsDemoEvidence { get; }
+	public bool HasVideoEvidence { get; }
+	public DemoIncidentGroup Group { get; }
+	public string GroupLabel => Group switch
+	{
+		DemoIncidentGroup.HazardZone => "HAZARD ZONE",
+		DemoIncidentGroup.FallProtection => "FALL PROTECTION",
+		DemoIncidentGroup.WeldingSafety => "WELDING SAFETY",
+		_ => "PPE COMPLIANCE"
+	};
+	public bool IsPpeGroup => Group == DemoIncidentGroup.Ppe;
+	public bool IsHazardZoneGroup => Group == DemoIncidentGroup.HazardZone;
+	public bool IsFallProtectionGroup => Group == DemoIncidentGroup.FallProtection;
+	public bool IsWeldingSafetyGroup => Group == DemoIncidentGroup.WeldingSafety;
+
+	public AlertCardViewModel(SafetyAlert alert, bool isDemoEvidence, bool hasVideoEvidence)
+	{
+		Alert = alert;
+		IsDemoEvidence = isDemoEvidence;
+		HasVideoEvidence = hasVideoEvidence;
+		Group = ClassifyIncident(alert.ViolationType);
+	}
+
+	private static DemoIncidentGroup ClassifyIncident(string violationType)
+	{
+		if (violationType.Contains("weld", StringComparison.OrdinalIgnoreCase) ||
+			violationType.Contains("visor", StringComparison.OrdinalIgnoreCase) ||
+			violationType.Contains("glove", StringComparison.OrdinalIgnoreCase))
+		{
+			return DemoIncidentGroup.WeldingSafety;
+		}
+
+		if (violationType.Contains("harness", StringComparison.OrdinalIgnoreCase) ||
+			violationType.Contains("fall", StringComparison.OrdinalIgnoreCase) ||
+			violationType.Contains("edge", StringComparison.OrdinalIgnoreCase))
+		{
+			return DemoIncidentGroup.FallProtection;
+		}
+
+		if (violationType.Contains("hazard", StringComparison.OrdinalIgnoreCase) ||
+			violationType.Contains("perimeter", StringComparison.OrdinalIgnoreCase) ||
+			violationType.Contains("unauthorized", StringComparison.OrdinalIgnoreCase))
+		{
+			return DemoIncidentGroup.HazardZone;
+		}
+
+		return DemoIncidentGroup.Ppe;
+	}
+}
+
 public partial class DashboardViewModel : ObservableObject
 {
 	private readonly AlertService _alertService;
@@ -18,6 +79,7 @@ public partial class DashboardViewModel : ObservableObject
 	private List<SafetyAlert> _allPendingAlerts = new();
 
 	public ObservableCollection<SafetyAlert> PendingAlerts { get; } = new();
+	public ObservableCollection<AlertCardViewModel> PendingAlertCards { get; } = new();
 
 	public ObservableCollection<string> AvailableActions { get; } = new()
 	{
@@ -41,6 +103,9 @@ public partial class DashboardViewModel : ObservableObject
 	[ObservableProperty] private int _resolvedTodayCount;
 	[ObservableProperty] private string _topViolationZone = "None";
 	[ObservableProperty] private bool _hasRealVideoStream;
+	[ObservableProperty] private bool _hasDemoEvidence;
+	[ObservableProperty] private bool _hasNoEvidence;
+	[ObservableProperty] private bool _hasNoPendingAlerts;
 
 	public DashboardViewModel(AlertService alertService, Func<Task> refreshGlobalCallback)
 	{
@@ -73,6 +138,7 @@ public partial class DashboardViewModel : ObservableObject
 	private void ApplyFilter()
 	{
 		PendingAlerts.Clear();
+		PendingAlertCards.Clear();
 		var query = SearchQuery?.Trim() ?? string.Empty;
 
 		var filtered = string.IsNullOrEmpty(query)
@@ -84,7 +150,17 @@ public partial class DashboardViewModel : ObservableObject
 				a.CameraId.Contains(query, StringComparison.OrdinalIgnoreCase));
 
 		foreach (var item in filtered)
+		{
 			PendingAlerts.Add(item);
+			var isDemoEvidence = IsDemoEvidenceFile(item);
+			var hasVideoEvidence = !isDemoEvidence &&
+				File.Exists(item.SnapshotVideoPath) &&
+				Path.GetExtension(item.SnapshotVideoPath).Equals(".mp4", StringComparison.OrdinalIgnoreCase) &&
+				new FileInfo(item.SnapshotVideoPath).Length > 1024;
+			PendingAlertCards.Add(new AlertCardViewModel(item, isDemoEvidence, hasVideoEvidence));
+		}
+
+		HasNoPendingAlerts = PendingAlerts.Count == 0;
 	}
 
 	[RelayCommand]
@@ -97,11 +173,30 @@ public partial class DashboardViewModel : ObservableObject
 		Remarks = string.Empty;
 		ModalFeedback = string.Empty;
 
-		// Check if file exists and is larger than dummy placeholder text (> 1 KB)
-		HasRealVideoStream = File.Exists(alert.SnapshotVideoPath) &&
-							 new FileInfo(alert.SnapshotVideoPath).Length > 1024;
+		HasDemoEvidence = IsDemoEvidenceFile(alert);
+		HasRealVideoStream = !HasDemoEvidence &&
+						 File.Exists(alert.SnapshotVideoPath) &&
+						 Path.GetExtension(alert.SnapshotVideoPath).Equals(".mp4", StringComparison.OrdinalIgnoreCase) &&
+						 new FileInfo(alert.SnapshotVideoPath).Length > 1024;
+		HasNoEvidence = !HasDemoEvidence && !HasRealVideoStream;
 
 		IsModalOpen = true;
+	}
+
+	private static bool IsDemoEvidenceFile(SafetyAlert alert)
+	{
+		if (alert.ExternalEventId.StartsWith("DEMO-", StringComparison.OrdinalIgnoreCase) ||
+			Path.GetExtension(alert.SnapshotVideoPath).Equals(".demo", StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+
+		var fileName = Path.GetFileName(alert.SnapshotVideoPath);
+		var isKnownSeedFile = fileName.StartsWith("clip_cam", StringComparison.OrdinalIgnoreCase);
+		var isOldSimulatorFile = fileName.Equals("sample_ppe_violation.mp4", StringComparison.OrdinalIgnoreCase);
+
+		return (isKnownSeedFile || isOldSimulatorFile) &&
+			   (!File.Exists(alert.SnapshotVideoPath) || new FileInfo(alert.SnapshotVideoPath).Length <= 1024);
 	}
 
 	[RelayCommand]

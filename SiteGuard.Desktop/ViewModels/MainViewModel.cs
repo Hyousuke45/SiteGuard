@@ -19,6 +19,10 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _bannerMessage = string.Empty;
     [ObservableProperty] private bool _isBannerError;
     [ObservableProperty] private string _activeNav = "Dashboard";
+    [ObservableProperty] private bool _isDashboardActive = true;
+    [ObservableProperty] private bool _isNotificationsActive;
+    [ObservableProperty] private bool _isHistoryActive;
+    [ObservableProperty] private bool _isSettingsActive;
 
     public DashboardViewModel DashboardVM { get; }
     public NotificationsViewModel NotificationsVM { get; }
@@ -44,12 +48,13 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            ActiveNav = "Dashboard";
+            SetActiveNavigation("Dashboard");
             CurrentPage = DashboardVM;
             await DashboardVM.LoadAsync();
         }
         catch (Exception ex)
         {
+            IsBannerError = true;
             BannerMessage = $"Navigation error: {ex.InnerException?.Message ?? ex.Message}";
         }
     }
@@ -59,12 +64,13 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            ActiveNav = "Notifications";
+            SetActiveNavigation("Notifications");
             CurrentPage = NotificationsVM;
             await NotificationsVM.LoadAsync();
         }
         catch (Exception ex)
         {
+            IsBannerError = true;
             BannerMessage = $"Notifications error: {ex.InnerException?.Message ?? ex.Message}";
         }
     }
@@ -74,12 +80,13 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            ActiveNav = "History";
+            SetActiveNavigation("History");
             CurrentPage = ActionHistoryVM;
             await ActionHistoryVM.LoadAsync();
         }
         catch (Exception ex)
         {
+            IsBannerError = true;
             BannerMessage = $"History error: {ex.InnerException?.Message ?? ex.Message}";
         }
     }
@@ -89,12 +96,13 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            ActiveNav = "Settings";
+            SetActiveNavigation("Settings");
             CurrentPage = SettingsVM;
             await SettingsVM.LoadAsync();
         }
         catch (Exception ex)
         {
+            IsBannerError = true;
             BannerMessage = $"Settings error: {ex.InnerException?.Message ?? ex.Message}";
         }
     }
@@ -107,11 +115,10 @@ public partial class MainViewModel : ObservableObject
             var settings = await _alertService.GetSettingsAsync();
             Directory.CreateDirectory(settings.VideoStorageDirectory);
 
-            var sampleVideo = Directory.GetFiles(settings.VideoStorageDirectory, "*.mp4").FirstOrDefault()
-                              ?? Path.Combine(settings.VideoStorageDirectory, "sample_ppe_violation.mp4");
-
-            if (!File.Exists(sampleVideo))
-                await File.WriteAllTextAsync(sampleVideo, "SIMULATED_CCTV_SNAPSHOT_STREAM");
+            var demoEvidence = Path.Combine(
+                settings.VideoStorageDirectory,
+                $"demo-evidence-{DateTime.Now:yyyyMMdd-HHmmssfff}.demo");
+            await File.WriteAllTextAsync(demoEvidence, "SiteGuard demo evidence placeholder. No recorded footage.");
 
             var scenarios = new[]
             {
@@ -124,12 +131,12 @@ public partial class MainViewModel : ObservableObject
 
             var alert = new SafetyAlert
             {
-                ExternalEventId = $"CV-{DateTime.Now:yyyyMMdd-HHmmss}",
+                ExternalEventId = $"DEMO-{DateTime.Now:yyyyMMdd-HHmmssfff}",
                 CameraId = pick.Item1,
                 ZoneName = pick.Item2,
                 ViolationType = pick.Item3,
                 ConfidenceScore = pick.Item4,
-                SnapshotVideoPath = sampleVideo,
+                SnapshotVideoPath = demoEvidence,
                 DetectedAt = DateTime.Now
             };
 
@@ -154,7 +161,7 @@ public partial class MainViewModel : ObservableObject
 
     private async Task OpenAlertFromNotificationAsync(SafetyAlert alert)
     {
-        ActiveNav = "Dashboard";
+        SetActiveNavigation("Dashboard");
         CurrentPage = DashboardVM;
         await DashboardVM.LoadAsync();
 
@@ -169,6 +176,15 @@ public partial class MainViewModel : ObservableObject
             BannerMessage = $"Alert {alert.ExternalEventId} has already been resolved and archived in Action History.";
         }
         await RefreshAllAsync();
+    }
+
+    private void SetActiveNavigation(string activeNav)
+    {
+        ActiveNav = activeNav;
+        IsDashboardActive = activeNav == "Dashboard";
+        IsNotificationsActive = activeNav == "Notifications";
+        IsHistoryActive = activeNav == "History";
+        IsSettingsActive = activeNav == "Settings";
     }
 
     public async Task RefreshAllAsync()

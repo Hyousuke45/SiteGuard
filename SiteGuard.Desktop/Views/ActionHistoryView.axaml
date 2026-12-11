@@ -5,38 +5,44 @@
              x:Class="SiteGuard.Desktop.Views.ActionHistoryView"
              x:DataType="vm:ActionHistoryViewModel">
 
-    <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-            <TextBox DockPanel.Dock="Right" Width="280" VerticalAlignment="Center"
-                     Text="{Binding SearchQuery}"
-                     PlaceholderText="Filter by Officer, Event ID, Action, Zone..."/>
-
-            <StackPanel Spacing="4">
-                <TextBlock Text="Authorized Action History" FontSize="24" FontWeight="Bold" Foreground="#0F172A"/>
-                <TextBlock Text="Immutable audit log of all safety alerts verified, flagged, and resolved by site authorities."
-                           Foreground="#475569" FontSize="13"/>
+    <Grid RowDefinitions="Auto,*" RowSpacing="16">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="5" VerticalAlignment="Center">
+                <TextBlock Text="Action log" FontSize="25" FontWeight="Bold" Foreground="#20343E"/>
+                <TextBlock Text="A searchable record of officer decisions and resolved safety events."
+                           Foreground="#74828A" FontSize="12.5"/>
             </StackPanel>
-        </DockPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                <Border Background="#FFFFFF" BorderBrush="#E4E8EB" BorderThickness="1" CornerRadius="7" Padding="12,8">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding TotalResolvedCount}" FontSize="13" FontWeight="Bold" Foreground="#344A53"/>
+                        <TextBlock Text="recorded" FontSize="11" Foreground="#87939A" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <TextBox Width="260" VerticalAlignment="Center" Text="{Binding SearchQuery}"
+                         PlaceholderText="Search event, officer, zone..."/>
+            </StackPanel>
+        </Grid>
 
-        <Border Background="White" CornerRadius="10" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
-            <dg:DataGrid ItemsSource="{Binding HistoryLogs}"
-                         AutoGenerateColumns="False"
-                         IsReadOnly="True"
-                         CanUserResizeColumns="True"
-                         GridLinesVisibility="Horizontal"
-                         HorizontalGridLinesBrush="#F1F5F9"
-                         RowHeight="46"
-                         Background="White">
-                <dg:DataGrid.Columns>
-                    <dg:DataGridTextColumn Header="Event ID" Binding="{Binding SafetyAlert.ExternalEventId}" Width="160"/>
-                    <dg:DataGridTextColumn Header="Violation" Binding="{Binding SafetyAlert.ViolationType}" Width="210"/>
-                    <dg:DataGridTextColumn Header="Zone" Binding="{Binding SafetyAlert.ZoneName}" Width="160"/>
-                    <dg:DataGridTextColumn Header="Action Taken" Binding="{Binding ActionTaken}" Width="210"/>
-                    <dg:DataGridTextColumn Header="Safety Officer" Binding="{Binding OfficerName}" Width="160"/>
-                    <dg:DataGridTextColumn Header="Officer Remarks" Binding="{Binding Remarks}" Width="*"/>
-                    <dg:DataGridTextColumn Header="Resolved At" Binding="{Binding ResolvedAt, StringFormat={}{0:MMM dd HH:mm}}" Width="135"/>
-                </dg:DataGrid.Columns>
-            </dg:DataGrid>
+        <Border Grid.Row="1" Classes="surfaceCard" ClipToBounds="True">
+            <Grid>
+                <dg:DataGrid ItemsSource="{Binding HistoryLogs}" AutoGenerateColumns="False" IsReadOnly="True"
+                             CanUserResizeColumns="True" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EDF0F1"
+                             RowHeight="48" Background="White" IsVisible="{Binding !HasNoHistory}">
+                    <dg:DataGrid.Columns>
+                        <dg:DataGridTextColumn Header="EVENT" Binding="{Binding SafetyAlert.ExternalEventId}" Width="145"/>
+                        <dg:DataGridTextColumn Header="DETECTED RISK" Binding="{Binding SafetyAlert.ViolationType}" Width="*"/>
+                        <dg:DataGridTextColumn Header="ZONE" Binding="{Binding SafetyAlert.ZoneName}" Width="150"/>
+                        <dg:DataGridTextColumn Header="ACTION TAKEN" Binding="{Binding ActionTaken}" Width="205"/>
+                        <dg:DataGridTextColumn Header="OFFICER" Binding="{Binding OfficerName}" Width="145"/>
+                        <dg:DataGridTextColumn Header="RESOLVED" Binding="{Binding ResolvedAt, StringFormat='{}{0:MMM dd, HH:mm}'}" Width="135"/>
+                    </dg:DataGrid.Columns>
+                </dg:DataGrid>
+                <StackPanel IsVisible="{Binding HasNoHistory}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="7">
+                    <TextBlock Text="No actions recorded yet" FontSize="17" FontWeight="Bold" Foreground="#344A53" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Completed alert reviews will appear here." FontSize="12" Foreground="#839097"/>
+                </StackPanel>
+            </Grid>
         </Border>
-    </DockPanel>
+    </Grid>
 </UserControl>

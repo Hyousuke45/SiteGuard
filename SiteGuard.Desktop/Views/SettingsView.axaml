@@ -4,44 +4,80 @@
              x:Class="SiteGuard.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
 
-    <StackPanel Spacing="18" MaxWidth="680" HorizontalAlignment="Left">
-        <StackPanel Spacing="4">
-            <TextBlock Text="System &amp; Monitoring Settings" FontSize="24" FontWeight="Bold" Foreground="#0F172A"/>
-            <TextBlock Text="Configure snapshot storage path, default duty officer, and CV confidence filtering."
-                       Foreground="#475569" FontSize="13"/>
+    <Grid RowDefinitions="Auto,*" RowSpacing="16">
+        <StackPanel Grid.Row="0" Spacing="5">
+            <TextBlock Text="Settings" FontSize="25" FontWeight="Bold" Foreground="#20343E"/>
+            <TextBlock Text="Manage alert handling defaults and evidence storage for this workstation."
+                       Foreground="#74828A" FontSize="12.5"/>
         </StackPanel>
 
-        <Border Background="White" CornerRadius="10" Padding="24" BorderBrush="#E2E8F0" BorderThickness="1">
-            <StackPanel Spacing="16">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Default Duty Safety Officer" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B"/>
-                    <TextBox Text="{Binding ActiveOfficerName}" PlaceholderText="e.g., Engr. Juan Dela Cruz"/>
-                </StackPanel>
+        <Grid Grid.Row="1" ColumnDefinitions="1.45*,*" ColumnSpacing="14" VerticalAlignment="Top">
+            <Border Grid.Column="0" Classes="surfaceCard" Padding="20">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Monitoring configuration" FontSize="15" FontWeight="Bold" Foreground="#293E47"/>
+                        <TextBlock Text="Changes apply to new CV events and future reviews." FontSize="11" Foreground="#87939A"/>
+                    </StackPanel>
 
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Snapshot Video Storage Directory" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B"/>
-                    <TextBox Text="{Binding VideoStorageDirectory}"/>
-                    <TextBlock Text="Local directory where CV-captured incident video clips are archived."
-                               FontSize="11.5" Foreground="#64748B"/>
-                </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="DEFAULT DUTY OFFICER" FontSize="9.5" FontWeight="Bold" Foreground="#78868D" LetterSpacing="0.7"/>
+                        <TextBox Text="{Binding ActiveOfficerName}" PlaceholderText="Enter officer name"/>
+                        <TextBlock Text="Pre-fills the officer name during alert resolution." FontSize="10.5" Foreground="#89949A"/>
+                    </StackPanel>
 
-                <StackPanel Spacing="6">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding MinConfidenceThreshold, StringFormat='{}{0:P0}'}"
-                                   FontWeight="Bold" Foreground="#D97706"/>
-                        <TextBlock Text="Minimum CV Confidence Threshold" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B"/>
-                    </DockPanel>
-                    <Slider Minimum="0.50" Maximum="0.99" TickFrequency="0.05" IsSnapToTickEnabled="True"
-                            Value="{Binding MinConfidenceThreshold}"/>
-                    <TextBlock Text="Incoming CV alerts below this confidence score are automatically rejected to reduce false alarms."
-                               FontSize="11.5" Foreground="#64748B"/>
-                </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="EVIDENCE STORAGE DIRECTORY" FontSize="9.5" FontWeight="Bold" Foreground="#78868D" LetterSpacing="0.7"/>
+                        <TextBox Text="{Binding VideoStorageDirectory}"/>
+                        <TextBlock Text="Local folder used to store captured incident video files." FontSize="10.5" Foreground="#89949A" TextWrapping="Wrap"/>
+                    </StackPanel>
 
-                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
-                    <Button Classes="primaryBtn" Content="Save Configuration" Command="{Binding SaveSettingsCommand}"/>
-                    <TextBlock Text="{Binding SaveStatus}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#16A34A"/>
+                    <StackPanel Spacing="7">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="MINIMUM CV CONFIDENCE" FontSize="9.5" FontWeight="Bold" Foreground="#78868D" LetterSpacing="0.7" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Background="#F7F1E7" CornerRadius="5" Padding="8,4">
+                                <TextBlock Text="{Binding MinConfidenceThreshold, StringFormat='{}{0:P0}'}" FontSize="11" FontWeight="Bold" Foreground="#99702F"/>
+                            </Border>
+                        </Grid>
+                        <Slider Minimum="0.50" Maximum="0.99" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                Value="{Binding MinConfidenceThreshold}"/>
+                        <TextBlock Text="Events below this score are rejected by the current alert filter." FontSize="10.5" Foreground="#89949A" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <Border BorderBrush="#E9EDEF" BorderThickness="0,1,0,0" Padding="0,13,0,0">
+                        <StackPanel Spacing="8">
+                            <Button Classes="primaryBtn" Content="Save configuration" Command="{Binding SaveSettingsCommand}"
+                                    HorizontalAlignment="Left" Padding="16,9"/>
+                            <TextBlock Text="{Binding SaveStatus}" IsVisible="{Binding !IsError}"
+                                       FontSize="11" FontWeight="SemiBold" Foreground="#57745C" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding SaveStatus}" IsVisible="{Binding IsError}"
+                                       FontSize="11" FontWeight="SemiBold" Foreground="#B85643" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="14">
+                <Border Classes="surfaceCard" Padding="18">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Review principles" FontSize="14" FontWeight="Bold" Foreground="#293E47"/>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="01  Confirm the evidence" FontSize="11" FontWeight="SemiBold" Foreground="#43575F"/>
+                            <TextBlock Text="Computer vision flags events for review; an authorized officer records the final decision." FontSize="10.5" Foreground="#89949A" TextWrapping="Wrap" LineHeight="15"/>
+                        </StackPanel>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="02  Document the response" FontSize="11" FontWeight="SemiBold" Foreground="#43575F"/>
+                            <TextBlock Text="Add an action and field notes when resolving an alert to keep the action log useful." FontSize="10.5" Foreground="#89949A" TextWrapping="Wrap" LineHeight="15"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Background="#F0F3EF" BorderBrush="#DCE4DA" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="DEMO NOTE" FontSize="9" FontWeight="Bold" Foreground="#697C68" LetterSpacing="0.8"/>
+                        <TextBlock Text="Use Generate sample alert in the sidebar to explore the workflow. Sample files are not camera footage."
+                                   FontSize="10.5" Foreground="#657465" TextWrapping="Wrap" LineHeight="15"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </Border>
-    </StackPanel>
+        </Grid>
+    </Grid>
 </UserControl>

@@ -13,46 +13,53 @@
 		<themes:FluentTheme />
 		<StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
 
-		<!-- Sidebar Navigation Button Style -->
 		<Style Selector="Button.navBtn">
 			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="Foreground" Value="#CBD5E1"/>
+			<Setter Property="Foreground" Value="#C3CDD2"/>
 			<Setter Property="HorizontalAlignment" Value="Stretch"/>
-			<Setter Property="HorizontalContentAlignment" Value="Left"/>
-			<Setter Property="Padding" Value="14,11"/>
-			<Setter Property="CornerRadius" Value="8"/>
-			<Setter Property="FontSize" Value="13.5"/>
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+			<Setter Property="Padding" Value="12,11"/>
+			<Setter Property="CornerRadius" Value="7"/>
+			<Setter Property="FontSize" Value="12.5"/>
 			<Setter Property="FontWeight" Value="Medium"/>
 		</Style>
 		<Style Selector="Button.navBtn:pointerover /template/ ContentPresenter">
-			<Setter Property="Background" Value="#1E293B"/>
-			<Setter Property="Foreground" Value="#F8FAFC"/>
+			<Setter Property="Background" Value="#20323D"/>
+			<Setter Property="Foreground" Value="#FFFFFF"/>
 		</Style>
-
-		<!-- Primary Action Button -->
+		<Style Selector="Button.navBtnActive">
+			<Setter Property="Background" Value="#263944"/>
+			<Setter Property="Foreground" Value="#FFFFFF"/>
+			<Setter Property="FontWeight" Value="Bold"/>
+		</Style>
 		<Style Selector="Button.primaryBtn">
-			<Setter Property="Background" Value="#0F172A"/>
-			<Setter Property="Foreground" Value="#F8FAFC"/>
-			<Setter Property="Padding" Value="14,8"/>
+			<Setter Property="Background" Value="#203844"/>
+			<Setter Property="Foreground" Value="#FFFFFF"/>
+			<Setter Property="Padding" Value="13,8"/>
 			<Setter Property="CornerRadius" Value="6"/>
 			<Setter Property="FontWeight" Value="SemiBold"/>
 		</Style>
 		<Style Selector="Button.primaryBtn:pointerover /template/ ContentPresenter">
-			<Setter Property="Background" Value="#334155"/>
+			<Setter Property="Background" Value="#34515D"/>
 			<Setter Property="Foreground" Value="#FFFFFF"/>
 		</Style>
-
-		<!-- Safety Amber CTA Button -->
 		<Style Selector="Button.amberBtn">
-			<Setter Property="Background" Value="#D97706"/>
+			<Setter Property="Background" Value="#B88025"/>
 			<Setter Property="Foreground" Value="#FFFFFF"/>
-			<Setter Property="Padding" Value="14,10"/>
-			<Setter Property="CornerRadius" Value="8"/>
+			<Setter Property="Padding" Value="12,9"/>
+			<Setter Property="CornerRadius" Value="6"/>
+			<Setter Property="FontSize" Value="11.5"/>
 			<Setter Property="FontWeight" Value="Bold"/>
 		</Style>
 		<Style Selector="Button.amberBtn:pointerover /template/ ContentPresenter">
-			<Setter Property="Background" Value="#B45309"/>
+			<Setter Property="Background" Value="#97651C"/>
 			<Setter Property="Foreground" Value="#FFFFFF"/>
+		</Style>
+		<Style Selector="Border.surfaceCard">
+			<Setter Property="Background" Value="#FFFFFF"/>
+			<Setter Property="BorderBrush" Value="#E4E8EB"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="CornerRadius" Value="9"/>
 		</Style>
 	</Application.Styles>
 </Application>

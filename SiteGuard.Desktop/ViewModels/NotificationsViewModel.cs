@@ -16,6 +16,7 @@ public partial class NotificationsViewModel : ObservableObject
 
     public ObservableCollection<AppNotification> Notifications { get; } = new();
     [ObservableProperty] private int _unreadCount;
+    [ObservableProperty] private bool _hasNoNotifications;
 
     public NotificationsViewModel(AlertService alertService, Func<SafetyAlert, Task> openAlertCallback)
     {
@@ -31,6 +32,7 @@ public partial class NotificationsViewModel : ObservableObject
             Notifications.Add(n);
 
         UnreadCount = Notifications.Count(n => !n.IsRead);
+        HasNoNotifications = Notifications.Count == 0;
     }
 
     [RelayCommand]

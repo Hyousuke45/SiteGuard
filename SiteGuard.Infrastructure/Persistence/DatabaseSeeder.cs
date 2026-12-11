@@ -44,11 +44,11 @@ public static class DatabaseSeeder
         if (await db.SafetyAlerts.AnyAsync())
             return;
 
-        string CreateClip(string fileName)
+        string CreateDemoEvidence(string fileName)
         {
             string fullPath = Path.Combine(settings.VideoStorageDirectory, fileName);
             if (!File.Exists(fullPath))
-                File.WriteAllText(fullPath, $"SIMULATED_CCTV_CLIP::{fileName}");
+                File.WriteAllText(fullPath, $"SiteGuard demo evidence placeholder: {fileName}. No recorded footage.");
             return fullPath;
         }
 
@@ -57,12 +57,12 @@ public static class DatabaseSeeder
         // --- PENDING ALERTS (Active Dashboard + Unread Notifications) ---
         var alert1 = new SafetyAlert
         {
-            ExternalEventId = "CV-20261211-081422",
+            ExternalEventId = "DEMO-20261211-081422",
             CameraId = "CAM-01-SCAFFOLD",
             ZoneName = "East Wing High-Rise Scaffolding",
             ViolationType = "Missing Safety Harness & Hard Hat",
             ConfidenceScore = 0.96,
-            SnapshotVideoPath = CreateClip("clip_cam01_harness_0814.mp4"),
+            SnapshotVideoPath = CreateDemoEvidence("clip_cam01_harness_0814.demo"),
             DetectedAt = now.AddMinutes(-12),
             Status = AlertStatus.Pending,
             Notification = new AppNotification
@@ -75,12 +75,12 @@ public static class DatabaseSeeder
 
         var alert2 = new SafetyAlert
         {
-            ExternalEventId = "CV-20261211-082905",
+            ExternalEventId = "DEMO-20261211-082905",
             CameraId = "CAM-04-CRANE",
             ZoneName = "Tower Crane Swing Perimeter",
             ViolationType = "Unauthorized Entry in Red Hazard Zone",
             ConfidenceScore = 0.91,
-            SnapshotVideoPath = CreateClip("clip_cam04_hazard_0829.mp4"),
+            SnapshotVideoPath = CreateDemoEvidence("clip_cam04_hazard_0829.demo"),
             DetectedAt = now.AddMinutes(-27),
             Status = AlertStatus.Pending,
             Notification = new AppNotification
@@ -93,12 +93,12 @@ public static class DatabaseSeeder
 
         var alert3 = new SafetyAlert
         {
-            ExternalEventId = "CV-20261211-084510",
+            ExternalEventId = "DEMO-20261211-084510",
             CameraId = "CAM-02-EXCAVATION",
             ZoneName = "North Foundation Trench Pit B",
             ViolationType = "No High-Visibility Vest Detected",
             ConfidenceScore = 0.85,
-            SnapshotVideoPath = CreateClip("clip_cam02_vest_0845.mp4"),
+            SnapshotVideoPath = CreateDemoEvidence("clip_cam02_vest_0845.demo"),
             DetectedAt = now.AddMinutes(-44),
             Status = AlertStatus.Pending,
             Notification = new AppNotification
@@ -111,12 +111,12 @@ public static class DatabaseSeeder
 
         var alert4 = new SafetyAlert
         {
-            ExternalEventId = "CV-20261211-090318",
+            ExternalEventId = "DEMO-20261211-090318",
             CameraId = "CAM-01-SCAFFOLD",
             ZoneName = "East Wing High-Rise Scaffolding",
             ViolationType = "Unsecured Edge / Missing Fall Arrest",
             ConfidenceScore = 0.89,
-            SnapshotVideoPath = CreateClip("clip_cam01_edge_0903.mp4"),
+            SnapshotVideoPath = CreateDemoEvidence("clip_cam01_edge_0903.demo"),
             DetectedAt = now.AddHours(-1).AddMinutes(-15),
             Status = AlertStatus.Pending,
             Notification = new AppNotification
@@ -130,12 +130,12 @@ public static class DatabaseSeeder
         // --- ALREADY RESOLVED ALERTS (Action History + Read Notifications) ---
         var resolved1 = new SafetyAlert
         {
-            ExternalEventId = "CV-20261211-071044",
+            ExternalEventId = "DEMO-20261211-071044",
             CameraId = "CAM-03-GATE",
             ZoneName = "Heavy Equipment Access Gate",
             ViolationType = "Missing Hard Hat",
             ConfidenceScore = 0.94,
-            SnapshotVideoPath = CreateClip("clip_cam03_gate_0710.mp4"),
+            SnapshotVideoPath = CreateDemoEvidence("clip_cam03_gate_0710.demo"),
             DetectedAt = now.AddHours(-3),
             Status = AlertStatus.Resolved,
             Notification = new AppNotification
@@ -155,12 +155,12 @@ public static class DatabaseSeeder
 
         var resolved2 = new SafetyAlert
         {
-            ExternalEventId = "CV-20261211-064219",
+            ExternalEventId = "DEMO-20261211-064219",
             CameraId = "CAM-05-WELDING",
             ZoneName = "Steel Fabrication Bay 2",
             ViolationType = "Missing Protective Welding Visor & Gloves",
             ConfidenceScore = 0.92,
-            SnapshotVideoPath = CreateClip("clip_cam05_weld_0642.mp4"),
+            SnapshotVideoPath = CreateDemoEvidence("clip_cam05_weld_0642.demo"),
             DetectedAt = now.AddHours(-4).AddMinutes(-10),
             Status = AlertStatus.Resolved,
             Notification = new AppNotification

@@ -17,6 +17,7 @@ public partial class ActionHistoryViewModel : ObservableObject
     public ObservableCollection<IncidentActionLog> HistoryLogs { get; } = new();
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private int _totalResolvedCount;
+    [ObservableProperty] private bool _hasNoHistory;
 
     public ActionHistoryViewModel(AlertService alertService) => _alertService = alertService;
 
@@ -45,5 +46,7 @@ public partial class ActionHistoryViewModel : ObservableObject
 
         foreach (var log in filtered)
             HistoryLogs.Add(log);
+
+        HasNoHistory = HistoryLogs.Count == 0;
     }
 }
